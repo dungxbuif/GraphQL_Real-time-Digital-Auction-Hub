@@ -54,6 +54,7 @@ Use smaller files when responsibilities split naturally. A resolver that contain
 ## Data Access
 
 - Use repositories for SQL.
+- Database tables and column names must strictly use `snake_case`. Enforce this in NestJS by using the custom `SnakeNamingStrategy` from `@auction/shared`.
 - Parse and map database rows before returning domain/application objects.
 - Keep schema ownership clear: Identity uses `identity.*`, Catalog uses `catalog.*`.
 - Add indexes with the query they support in mind.

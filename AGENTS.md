@@ -14,6 +14,8 @@ Before implementation work, read the active epic and standards:
 
 Do not add a polished browser UI in Phase 1 unless a later story explicitly changes scope.
 
+Note: All application source code, services (`identity`, `catalog`, `shared`, `bidding`), and their configuration files (such as `package.json`, `tsconfig.json`, `nest-cli.json`, etc.) live inside the `src/` directory.
+
 <!-- HARNESS:BEGIN -->
 ## Harness
 

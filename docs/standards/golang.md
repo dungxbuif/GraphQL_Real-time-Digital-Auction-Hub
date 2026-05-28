@@ -71,6 +71,7 @@ Unexpected infrastructure failures should return a safe generic GraphQL error an
 ## Data Access
 
 - Use `pgx` for Postgres.
+- Database tables and column names must strictly use `snake_case`.
 - Keep migrations explicit and idempotent.
 - Use parameterized SQL only.
 - Keep row scanning near repositories, not resolvers.

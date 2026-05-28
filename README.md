@@ -42,6 +42,24 @@ GraphQL client / scripts / future UI
           -> Redis
 ```
 
+## Repository Structure
+
+All application source code, services, and their config files (such as `package.json`, `tsconfig.json`, `nest-cli.json`, etc.) live strictly inside the `src/` directory to keep the workspace root clean and unified:
+
+```text
+GraphQL-Real-time-Digital-Auction-Hub/
+  ├── docs/                     # Specifications, coding standards, stories, and decisions
+  ├── src/                      # Monorepo container
+  │   ├── docker-compose.dev.yml # Development dependencies (Postgres 16, Redis 7)
+  │   ├── package.json          # Root dependency registry & run scripts
+  │   ├── nest-cli.json         # NestJS CLI Monorepo config (identity, catalog, shared)
+  │   ├── tsconfig.json         # TS config mapping '@auction/shared' -> 'src/shared'
+  │   ├── shared/               # Shared NestJS Database module & SnakeNamingStrategy
+  │   ├── identity/             # Identity Subgraph service (NestJS app)
+  │   ├── catalog/              # Catalog Subgraph service (NestJS app)
+  │   └── bidding/              # Bidding Subgraph service (Go Clean Architecture app)
+```
+
 ## Core Domains
 
 - **Identity**: users, login, JWT claims, roles, email privacy, federated `User`.

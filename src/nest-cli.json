@@ -1,0 +1,35 @@
+{
+  "monorepo": true,
+  "language": "ts",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "projects": {
+    "identity": {
+      "type": "application",
+      "root": "identity",
+      "entryFile": "main",
+      "sourceRoot": "identity/src",
+      "compilerOptions": {
+        "tsConfigPath": "identity/tsconfig.app.json"
+      }
+    },
+    "catalog": {
+      "type": "application",
+      "root": "catalog",
+      "entryFile": "main",
+      "sourceRoot": "catalog/src",
+      "compilerOptions": {
+        "tsConfigPath": "catalog/tsconfig.app.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "shared",
+      "entryFile": "index",
+      "sourceRoot": "shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "shared/tsconfig.lib.json"
+      }
+    }
+  }
+}
