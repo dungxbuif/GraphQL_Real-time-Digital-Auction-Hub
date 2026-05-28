@@ -1,0 +1,18 @@
+# Harness durable layer — each project instance generates its own data.
+harness.db
+harness.db-wal
+harness.db-shm
+.superpowers/
+
+# Rust build output for harness tooling.
+target/
+dist/
+
+# Application dependencies and build output.
+node_modules/
+coverage/
+*.log
+.env
+
+# Downloaded Harness CLI binary for installed project instances.
+scripts/bin/harness-cli
