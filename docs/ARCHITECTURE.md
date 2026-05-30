@@ -5,14 +5,75 @@ Real-time Digital Auction Hub is a backend-first GraphQL learning lab. The selec
 ## System Shape
 
 ```text
-GraphQL client / scripts / future UI
-  -> Apollo Router
-      -> Identity Service (NestJS)
-      -> Catalog Service (NestJS)
-      -> Bidding Service (Go + gqlgen)
-          -> Postgres
-          -> Redis
+GraphQL Client / Scripts / Frontend
+        │
+        ▼ (Single Endpoint: http://localhost:4000/graphql)
+┌────────────────────────────────┐
+│      Apollo Router (Gateway)   │
+└────────────────┬───────────────┘
+                 │ (Constructs Query Plan & Merges Data)
+        ┌────────┼──────────────────────┐
+        ▼        ▼                      ▼
+┌──────────────┐┌──────────────┐┌──────────────┐
+│   Identity   ││   Catalog    ││   Bidding    │  <── Subgraphs
+│   Subgraph   ││   Subgraph   ││   Subgraph   │
+│   (NestJS)   ││   (NestJS)   ││ (Go/gqlgen)  │
+└───────┬──────┘└──────┬───────┘└──────┬───────┘
+        └────────┐     │     ┌─────────┘
+                 ▼     ▼     ▼
+              ┌─────────────────┐
+              │ Postgres Schema │
+              │  - identity.*   │
+              │  - catalog.*    │
+              │  - bidding.*    │
+              └────────┬────────┘
+                       ▼
+              ┌─────────────────┐
+              │  Redis Pub/Sub  │
+              └─────────────────┘
 ```
+
+### Understanding Federated Subgraphs
+
+In a monolithic architecture, a single service handles all database queries and structures the entire response. In a **Federated GraphQL Architecture**, each microservice acts as an independent **subgraph** owning its specific domain entities and database tables.
+
+When a client sends a single nested query, the **Apollo Router (Gateway)** acts as the orchestrator. It executes a **Query Plan**, fetching data from each subgraph and stitching it together.
+
+#### How Multi-Service Resolution Works (Mermaid Sequence Diagram)
+If a client queries a list of auctions from the Catalog service and requests the seller's `displayName` (owned by Identity) and current bid history (owned by Bidding):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client as GraphQL Client
+    participant Router as Apollo Router (Gateway)
+    participant Catalog as Catalog Subgraph (NestJS)
+    participant Identity as Identity Subgraph (NestJS)
+    participant Bidding as Bidding Subgraph (Go)
+
+    Client->>Router: Query: auctionsList { item { title } seller { displayName } auctionBidHistory { amount } }
+    
+    Note over Router: 1. Construct Query Plan: Catalog owns auctionsList
+    Router->>Catalog: Fetch auctions list & seller IDs (seller { id })
+    Catalog-->>Router: Return auctions & federated references: { id: "auc-123", seller: { __typename: "User", id: "usr-999" } }
+
+    Note over Router: 2. Identity owns User entity. Resolve "User" by id
+    Router->>Identity: Query _entities(User: ["usr-999"]) { displayName }
+    Identity-->>Router: Return user fields: { displayName: "Alice" }
+
+    Note over Router: 3. Bidding owns bid history. Resolve "Auction" by id
+    Router->>Bidding: Query _entities(Auction: ["auc-123"]) { auctionBidHistory }
+    Bidding-->>Router: Return bid history: { edges: [...] }
+
+    Note over Router: 4. Stitch data into a single nested JSON payload
+    Router-->>Client: Complete stitched response
+```
+
+#### Key Rules of Subgraph Design:
+1. **Boundary Fields**: A service only exposes fields it actually owns. For example, the Catalog service does not know a seller's `displayName` or email; it only stores the `seller_id` as a reference.
+2. **`@key` Directive**: By adding `@key(fields: "id")` to a GraphQL type, a service allows other services to reference and extend that type.
+3. **Thin Entity References**: In the Bidding and Catalog schemas, foreign entities (like `User`) are represented with only their key fields (`id`). This keeps domain boundaries absolute and clean.
+
 
 ## Product Surfaces
 

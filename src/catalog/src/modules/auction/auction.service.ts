@@ -65,6 +65,10 @@ export class AuctionService {
       status: entity.status,
       sellerId: entity.sellerId,
       createdAt: entity.createdAt,
+      currentPrice: Number(entity.currentPrice),
+      minBidIncrement: Number(entity.minBidIncrement),
+      currentWinnerId: entity.currentWinnerId || undefined,
+      bidCount: entity.bidCount,
     };
   }
 }

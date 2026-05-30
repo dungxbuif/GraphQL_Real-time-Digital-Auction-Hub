@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ConnectPostgres establishes a connection pool to Postgres.
 func ConnectPostgres(ctx context.Context) (*pgxpool.Pool, error) {
 	host := os.Getenv("DB_HOST")
 	if host == "" {
@@ -50,4 +49,28 @@ func ConnectPostgres(ctx context.Context) (*pgxpool.Pool, error) {
 	}
 
 	return pool, nil
+}
+
+// Migrate automatically runs migrations for the bidding tables.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	_, err := pool.Exec(ctx, `
+		CREATE TABLE IF NOT EXISTS bidding.idempotency_keys (
+			idempotency_key text PRIMARY KEY,
+			user_id uuid NOT NULL,
+			auction_id uuid NOT NULL,
+			result_bid_id uuid,
+			created_at timestamptz NOT NULL DEFAULT now()
+		);
+		CREATE TABLE IF NOT EXISTS bidding.bids (
+			id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+			auction_id uuid NOT NULL,
+			bidder_id uuid NOT NULL,
+			amount numeric(12,2) NOT NULL,
+			accepted boolean NOT NULL,
+			idempotency_key text NOT NULL UNIQUE,
+			created_at timestamptz NOT NULL DEFAULT now()
+		);
+		CREATE INDEX IF NOT EXISTS bidding_bids_auction_created_idx ON bidding.bids(auction_id, created_at DESC, id DESC);
+	`)
+	return err
 }

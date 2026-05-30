@@ -1,0 +1,80 @@
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+type Query {
+  auctionBidHistory(auctionId: ID!, first: Int!, after: String): BidConnection!
+}
+
+type Mutation {
+  placeBid(input: PlaceBidInput!): PlaceBidPayload!
+}
+
+type Subscription {
+  bidPlaced(auctionId: ID!): BidPlacedEvent!
+}
+
+type Bid @key(fields: "id") {
+  id: ID!
+  auction: Auction!
+  bidder: User!
+  amount: Float!
+  accepted: Boolean!
+  createdAt: String!
+}
+
+type Auction @key(fields: "id") {
+  id: ID!
+}
+
+type User @key(fields: "id") {
+  id: ID!
+}
+
+input PlaceBidInput {
+  auctionId: ID!
+  amount: Float!
+  idempotencyKey: String!
+}
+
+type PlaceBidPayload {
+  bid: Bid
+  currentPrice: Float!
+  minimumNextBid: Float!
+  code: BidErrorCode
+}
+
+enum BidErrorCode {
+  AUCTION_NOT_OPEN
+  BID_TOO_LOW
+  DUPLICATE_IDEMPOTENCY_KEY
+  UNAUTHENTICATED
+  FORBIDDEN
+  RATE_LIMITED
+}
+
+type BidConnection {
+  edges: [BidEdge!]!
+  pageInfo: PageInfo!
+}
+
+type BidEdge {
+  node: Bid!
+  cursor: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type BidPlacedEvent {
+  auctionId: ID!
+  bidId: ID!
+  bidderId: ID!
+  amount: Float!
+  createdAt: String!
+}

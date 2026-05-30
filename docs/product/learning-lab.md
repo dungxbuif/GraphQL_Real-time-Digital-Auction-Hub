@@ -157,6 +157,100 @@ export class CursorService {
 
 ---
 
+## 4. Concurrency Guard (Database Row-Level Locking)
+
+### The Concept
+Under heavy load, multiple bidders can place bids on the exact same auction at the same millisecond. In a naïve implementation:
+1. Bidder A reads current price: `$100`. Validates that bid `$110` is valid.
+2. Bidder B reads current price: `$100`. Validates that bid `$110` is valid.
+3. Bidder A writes bid `$110` and updates current price to `$110`.
+4. Bidder B writes bid `$110` and updates current price to `$110`.
+
+This results in a critical business error: two accepted bids at the same price level, and a missed bid increment validation.
+
+```mermaid
+sequenceDiagram
+    actor Bidder A
+    actor Bidder B
+    participant DB as Postgres (catalog.auctions)
+
+    Note over Bidder A, DB: Naive concurrency without locking:
+    Bidder A->>DB: SELECT current_price (returns 100)
+    Bidder B->>DB: SELECT current_price (returns 100)
+    Bidder A->>DB: UPDATE current_price = 110 (success)
+    Bidder B->>DB: UPDATE current_price = 110 (success - Race condition!)
+```
+
+### The Solution: Pessimistic Locking (`FOR UPDATE`)
+By acquiring an exclusive write lock inside the transaction, Postgres blocks any concurrent transaction attempting to read or edit the locked row:
+
+```sql
+SELECT status, current_price, min_bid_increment FROM catalog.auctions WHERE id = $1 FOR UPDATE;
+```
+
+```mermaid
+sequenceDiagram
+    actor Bidder A
+    actor Bidder B
+    participant DB as Postgres (catalog.auctions)
+
+    Note over Bidder A, DB: Pessimistic Locking (FOR UPDATE):
+    Bidder A->>DB: SELECT ... FOR UPDATE (Acquires Row Lock)
+    Bidder B->>DB: SELECT ... FOR UPDATE (Blocks / Waits...)
+    Bidder A->>DB: UPDATE current_price = 110
+    Bidder A->>DB: COMMIT (Releases Lock)
+    DB-->>Bidder B: SELECT ... FOR UPDATE resumes (reads updated price: 110)
+    Bidder B->>DB: Validate bid 110 against current price 110 -> Rejects (BID_TOO_LOW)!
+```
+
+---
+
+## 5. Transaction-Safe Pub/Sub (Event Reliability)
+
+### The Concept
+GraphQL realtime subscriptions rely on Pub/Sub engines (e.g. Redis). A common bug is publishing the event to Redis *before* committing the database transaction:
+1. Service publishes `bidPlaced` to Redis.
+2. Subscribers receive the message and instantly attempt to query the gateway for the auction details.
+3. The database transaction fails to commit (rollback) due to a connection break or constraint.
+4. The client's screen displays a bid that never actually existed in the database, leading to state desynchronization.
+
+### The Solution: Post-Commit Hook Pattern
+We only execute side effects (like Redis publishing) **after** the Postgres transaction successfully commits. If the database transaction rolls back, no event is broadcast.
+
+```go
+// 1. Commit first
+if err := tx.Commit(ctx); err != nil {
+    return nil, err
+}
+
+// 2. Publish post-commit asynchronously
+go func() {
+    r.PubSub.PublishBidPlaced(context.Background(), event)
+}()
+```
+
+---
+
+## 6. Idempotency Support (Network Resilience)
+
+### The Concept
+In distributed systems, networks are unreliable. A client might place a bid, the server processes it successfully, but the network drops before the response gets back. The client retries. To prevent duplicate bids from being written, we enforce idempotency.
+
+### The Solution: Idempotency Key Log
+We store a unique `idempotency_key` with each bid. Before opening a heavy database transaction, we query the table:
+- If a match is found: return the previously created bid record directly (transparent retry).
+- If no match: execute the bid transaction.
+
+```go
+var existingBid model.Bid
+err := r.DB.QueryRow(ctx, "SELECT id, amount FROM bidding.bids WHERE idempotency_key = $1", input.IdempotencyKey).Scan(...)
+if err == nil {
+    return &model.PlaceBidPayload{Bid: &existingBid, ...}, nil // Safe idempotent return
+}
+```
+
+---
+
 ## Validation Evidence
 
 ### US-003 Catalog Auctions and DataLoader Proof
@@ -194,4 +288,25 @@ catalog/src/__tests__/unit/auction.service.spec.ts:
 Ran 9 tests across 3 files. [200.00ms]
 ```
 
+### US-004 Bidding Concurrency and Realtime Proof
 
+We verify the Go domain validations, composite cursor round-tripping, and compilation checks.
+
+#### Command
+```bash
+go test ./...
+```
+
+#### Output
+```text
+$ go test ./...
+?   	github.com/bxcodec/go-clean-arch/bidding-service/cmd/server	[no test files]
+?   	github.com/bxcodec/go-clean-arch/bidding-service/graph	[no test files]
+?   	github.com/bxcodec/go-clean-arch/bidding-service/graph/generated	[no test files]
+?   	github.com/bxcodec/go-clean-arch/bidding-service/graph/model	[no test files]
+?   	github.com/bxcodec/go-clean-arch/bidding-service/internal/auth	[no test files]
+ok  	github.com/bxcodec/go-clean-arch/bidding-service/internal/bidding	1.058s
+?   	github.com/bxcodec/go-clean-arch/bidding-service/internal/db	[no test files]
+ok  	github.com/bxcodec/go-clean-arch/bidding-service/internal/graphql	0.607s
+?   	github.com/bxcodec/go-clean-arch/bidding-service/internal/redis	[no test files]
+```

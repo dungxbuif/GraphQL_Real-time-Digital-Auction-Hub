@@ -28,6 +28,18 @@ export class AuctionModel {
   @Field()
   createdAt!: Date;
 
+  @Field()
+  currentPrice!: number;
+
+  @Field()
+  minBidIncrement!: number;
+
+  @Field({ nullable: true })
+  currentWinnerId?: string;
+
+  @Field()
+  bidCount!: number;
+
   @Field(() => AuctionItemModel)
   item?: AuctionItemModel;
 
