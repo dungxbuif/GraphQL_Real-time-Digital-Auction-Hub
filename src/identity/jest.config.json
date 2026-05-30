@@ -1,0 +1,21 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "src",
+  "testRegex": ".*\\.(spec|e2e-spec)\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "collectCoverageFrom": [
+    "**/*.ts",
+    "!**/__tests__/**",
+    "!**/*.spec.ts",
+    "!**/migrations/**",
+    "!main.ts"
+  ],
+  "moduleNameMapper": {
+    "^@auction/shared(|/.*)$": "<rootDir>/../../shared/src/$1",
+    "^@auction/identity/(.*)$": "<rootDir>/$1"
+  },
+  "coverageDirectory": "../coverage",
+  "testEnvironment": "node"
+}
