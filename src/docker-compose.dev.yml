@@ -20,9 +20,26 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  router:
+    image: ghcr.io/apollographql/router:v1.45.0
+    ports:
+      - "4000:4000"
+      - "8089:8088"
+    volumes:
+      - ./infra/router/supergraph.graphql:/dist/config/supergraph.graphql:ro
+      - ./infra/router/router.yaml:/dist/config/router.yaml:ro
+    command: ["--config", "/dist/config/router.yaml", "--supergraph", "/dist/config/supergraph.graphql"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy

@@ -309,4 +309,58 @@ ok  	github.com/bxcodec/go-clean-arch/bidding-service/internal/bidding	1.058s
 ?   	github.com/bxcodec/go-clean-arch/bidding-service/internal/db	[no test files]
 ok  	github.com/bxcodec/go-clean-arch/bidding-service/internal/graphql	0.607s
 ?   	github.com/bxcodec/go-clean-arch/bidding-service/internal/redis	[no test files]
+
+---
+
+## 7. Supergraph Gateway & Query Safety
+
+### The Concept
+When composing microservices into a single graph, exposing the public endpoint introduces security risks. Malicious clients could send deeply nested recursive queries (e.g. `auctionsList -> item -> auction -> item -> ...`) to trigger server resource exhaustion or crash the database (DoS/ReDoS).
+
+### The Solution
+We implemented a multi-layered security and routing framework:
+1. **Header Propagation**: Apollo Router Gateway is configured via `router.yaml` to forward the client's `Authorization` Bearer token to downstream subgraphs securely.
+2. **GraphQL Introspection**: Enabled alongside Apollo Sandbox in dev mode for interactive learning while keeping production secure.
+3. **Subgraph-Level Query Depth Limits**: We created a custom AST visitor `depthLimit(5)` that statically calculates the selection set depth of operations at NestJS subgraph boundaries. If any request exceeds a nesting depth of `5`, the subgraph rejects the query immediately at compile/validation time, returning a `400 Bad Request` and fully protecting database and network resource consumption.
+
+### E2E & Query Safety Proof
+
+We verify the entire composed supergraph routing (including catalog listing, authentication/login, placeBid, bidHistory) and query depth limits via the gateway test suite.
+
+#### Command
+```bash
+bun run test:gateway
+```
+
+#### Output
+```text
+$ bun run seed && bun test test/gateway
+$ node scripts/seed.mjs
+Connecting to the database for seeding...
+Ensuring schemas exist...
+Ensuring bidding tables exist...
+Ensuring identity and catalog tables exist...
+Truncating existing tables...
+Generating password hashes...
+Seeding identity.users...
+Seeding catalog.auctions...
+Seeding catalog.auction_items...
+Database seeded successfully with default fixtures!
+bun test v1.3.14 (0d9b296a)
+
+test/gateway/auction-flow.test.mjs:
+(pass) E2E Auction Flow via Apollo Router > 1. Discover starting auction details [13.52ms]
+(pass) E2E Auction Flow via Apollo Router > 2. Authenticate test bidder [71.09ms]
+(pass) E2E Auction Flow via Apollo Router > 3. Place valid bid under transaction and retrieve bid history [73.52ms]
+
+test/gateway/query-safety.test.mjs:
+(pass) Query Safety Depth Limit Validation > 1. Accept a query with valid depth (<= 5) [4.90ms]
+(pass) Query Safety Depth Limit Validation > 2. Reject a nested query exceeding maximum depth (> 5) [2.34ms]
+
+ 5 pass
+ 0 fail
+ 22 expect() calls
+Ran 5 tests across 2 files. [174.00ms]
+```
+
 ```

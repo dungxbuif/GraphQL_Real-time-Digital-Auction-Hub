@@ -13,7 +13,7 @@ export class User {
   id!: string;
 }
 
-@ObjectType()
+@ObjectType('Auction')
 @Directive('@key(fields: "id")')
 export class AuctionModel {
   @Field(() => ID)

@@ -1,0 +1,238 @@
+schema
+  @link(url: "https://specs.apollo.dev/link/v1.0")
+  @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
+{
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__field(graph: join__Graph, requires: join__FieldSet, provides: join__FieldSet, type: String, external: Boolean, override: String, usedOverridden: Boolean) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(graph: join__Graph!, key: join__FieldSet, extension: Boolean! = false, resolvable: Boolean! = true, isInterfaceObject: Boolean! = false) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+type Auction
+  @join__type(graph: BIDDING, key: "id")
+  @join__type(graph: CATALOG, key: "id")
+{
+  id: ID!
+  status: AuctionStatus! @join__field(graph: CATALOG)
+  sellerId: String! @join__field(graph: CATALOG)
+  createdAt: DateTime! @join__field(graph: CATALOG)
+  currentPrice: Float! @join__field(graph: CATALOG)
+  minBidIncrement: Float! @join__field(graph: CATALOG)
+  currentWinnerId: String @join__field(graph: CATALOG)
+  bidCount: Float! @join__field(graph: CATALOG)
+  item: AuctionItemModel! @join__field(graph: CATALOG)
+  seller: User! @join__field(graph: CATALOG)
+}
+
+type AuctionConnection
+  @join__type(graph: CATALOG)
+{
+  edges: [AuctionEdge!]!
+  pageInfo: PageInfo!
+}
+
+type AuctionEdge
+  @join__type(graph: CATALOG)
+{
+  cursor: String!
+  node: Auction!
+}
+
+type AuctionItemModel
+  @join__type(graph: CATALOG)
+{
+  id: ID!
+  auctionId: String!
+  title: String!
+  description: String!
+  startingPrice: Float!
+  auction: Auction
+}
+
+enum AuctionStatus
+  @join__type(graph: CATALOG)
+{
+  OPEN @join__enumValue(graph: CATALOG)
+  CLOSED @join__enumValue(graph: CATALOG)
+  CANCELLED @join__enumValue(graph: CATALOG)
+}
+
+type AuthPayload
+  @join__type(graph: IDENTITY)
+{
+  accessToken: String!
+  user: User!
+}
+
+type Bid
+  @join__type(graph: BIDDING, key: "id")
+{
+  id: ID!
+  auction: Auction!
+  bidder: User!
+  amount: Float!
+  accepted: Boolean!
+  createdAt: String!
+}
+
+type BidConnection
+  @join__type(graph: BIDDING)
+{
+  edges: [BidEdge!]!
+  pageInfo: PageInfo!
+}
+
+type BidEdge
+  @join__type(graph: BIDDING)
+{
+  node: Bid!
+  cursor: String!
+}
+
+enum BidErrorCode
+  @join__type(graph: BIDDING)
+{
+  AUCTION_NOT_OPEN @join__enumValue(graph: BIDDING)
+  BID_TOO_LOW @join__enumValue(graph: BIDDING)
+  DUPLICATE_IDEMPOTENCY_KEY @join__enumValue(graph: BIDDING)
+  UNAUTHENTICATED @join__enumValue(graph: BIDDING)
+  FORBIDDEN @join__enumValue(graph: BIDDING)
+  RATE_LIMITED @join__enumValue(graph: BIDDING)
+}
+
+type BidPlacedEvent
+  @join__type(graph: BIDDING)
+{
+  auctionId: ID!
+  bidId: ID!
+  bidderId: ID!
+  amount: Float!
+  createdAt: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+  @join__type(graph: CATALOG)
+  @join__type(graph: IDENTITY)
+
+scalar join__FieldSet
+
+enum join__Graph {
+  BIDDING @join__graph(name: "bidding", url: "http://host.docker.internal:4003/query")
+  CATALOG @join__graph(name: "catalog", url: "http://host.docker.internal:4002/graphql")
+  IDENTITY @join__graph(name: "identity", url: "http://host.docker.internal:4001/graphql")
+}
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+input LoginInput
+  @join__type(graph: IDENTITY)
+{
+  email: String!
+  password: String!
+}
+
+type Mutation
+  @join__type(graph: BIDDING)
+  @join__type(graph: IDENTITY)
+{
+  placeBid(input: PlaceBidInput!): PlaceBidPayload! @join__field(graph: BIDDING)
+  register(input: RegisterInput!): AuthPayload! @join__field(graph: IDENTITY)
+  login(input: LoginInput!): AuthPayload! @join__field(graph: IDENTITY)
+}
+
+type PageInfo
+  @join__type(graph: BIDDING)
+  @join__type(graph: CATALOG)
+{
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+input PlaceBidInput
+  @join__type(graph: BIDDING)
+{
+  auctionId: ID!
+  amount: Float!
+  idempotencyKey: String!
+}
+
+type PlaceBidPayload
+  @join__type(graph: BIDDING)
+{
+  bid: Bid
+  currentPrice: Float!
+  minimumNextBid: Float!
+  code: BidErrorCode
+}
+
+type Query
+  @join__type(graph: BIDDING)
+  @join__type(graph: CATALOG)
+  @join__type(graph: IDENTITY)
+{
+  auctionBidHistory(auctionId: ID!, first: Int!, after: String): BidConnection! @join__field(graph: BIDDING)
+  auctionsList(first: Float = 10, after: String): AuctionConnection! @join__field(graph: CATALOG)
+  me: User @join__field(graph: IDENTITY)
+}
+
+input RegisterInput
+  @join__type(graph: IDENTITY)
+{
+  email: String!
+  password: String!
+  displayName: String!
+}
+
+type Subscription
+  @join__type(graph: BIDDING)
+{
+  bidPlaced(auctionId: ID!): BidPlacedEvent!
+}
+
+type User
+  @join__type(graph: BIDDING, key: "id")
+  @join__type(graph: CATALOG, key: "id", extension: true)
+  @join__type(graph: IDENTITY, key: "id")
+{
+  id: ID!
+  email: String @join__field(graph: IDENTITY)
+  displayName: String! @join__field(graph: IDENTITY)
+  roles: [UserRole!]! @join__field(graph: IDENTITY)
+  createdAt: DateTime! @join__field(graph: IDENTITY)
+}
+
+enum UserRole
+  @join__type(graph: IDENTITY)
+{
+  BIDDER @join__enumValue(graph: IDENTITY)
+  SELLER @join__enumValue(graph: IDENTITY)
+  ADMIN @join__enumValue(graph: IDENTITY)
+}

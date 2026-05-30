@@ -44,3 +44,14 @@ export class AuctionResolver {
     return auction ? this.auctionService.mapToModel(auction) : null;
   }
 }
+
+@Resolver(() => AuctionItemModel)
+export class AuctionItemResolver {
+  constructor(private readonly auctionService: AuctionService) {}
+
+  @ResolveField(() => AuctionModel)
+  async auction(@Parent() item: AuctionItemModel): Promise<AuctionModel | null> {
+    const auction = await this.auctionService.findById(item.auctionId);
+    return auction ? this.auctionService.mapToModel(auction) : null;
+  }
+}

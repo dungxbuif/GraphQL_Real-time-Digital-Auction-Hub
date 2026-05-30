@@ -29,12 +29,12 @@ export class AuctionEntity {
   }})
   minBidIncrement: number = 0;
 
-  @Column({ name: 'current_winner_id', nullable: true })
+  @Column('varchar', { name: 'current_winner_id', nullable: true })
   currentWinnerId?: string | null;
 
   @Column('int', { name: 'bid_count', default: 0 })
   bidCount: number = 0;
 
   @OneToOne('AuctionItemEntity', 'auction')
-  item?: any; // Use any or a separate interface to avoid circular import if needed
-}
+  item?: any;
+} 

@@ -20,7 +20,10 @@
     "test:identity:cov": "npx jest --config identity/jest.config.json --coverage",
     "test:catalog": "bun test catalog/src/__tests__/unit",
     "test:catalog:e2e": "npx jest catalog/src/__tests__/e2e/app.e2e-spec.ts --config catalog/src/__tests__/e2e/jest-e2e.json",
-    "test:catalog:cov": "npx jest --config catalog/jest.config.json --coverage"
+    "test:catalog:cov": "npx jest --config catalog/jest.config.json --coverage",
+    "compose:supergraph": "node scripts/compose-supergraph.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test:gateway": "bun run seed && bun test test/gateway"
   },
   "dependencies": {
     "@apollo/composition": "^2.14.0",

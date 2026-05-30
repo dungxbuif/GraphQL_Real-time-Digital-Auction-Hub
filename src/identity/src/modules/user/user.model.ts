@@ -3,7 +3,7 @@ import { UserRole } from '@auction/identity/common/enum';
 
 registerEnumType(UserRole, { name: 'UserRole' });
 
-@ObjectType()
+@ObjectType('User')
 @Directive('@key(fields: "id")')
 export class UserModel {
   @Field(() => ID)
