@@ -1,8 +1,8 @@
+import { UserModule } from '@auction/identity/modules/user/user.module';
 import { DatabaseModule } from '@auction/shared';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
-import { UserModule } from '@auction/identity/modules/user/user.module';
 
 @Module({
   imports: [

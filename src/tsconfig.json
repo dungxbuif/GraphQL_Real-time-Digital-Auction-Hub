@@ -13,7 +13,8 @@
     "paths": {
       "@auction/shared": ["shared/src/index.ts"],
       "@auction/shared/*": ["shared/src/*"],
-      "@auction/identity/*": ["identity/src/*"]
+      "@auction/identity/*": ["identity/src/*"],
+      "@auction/catalog/*": ["catalog/src/*"]
     }
   }
 }
