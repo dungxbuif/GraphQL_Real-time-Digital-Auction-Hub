@@ -23,6 +23,7 @@
     "test:catalog:cov": "npx jest --config catalog/jest.config.json --coverage",
     "compose:supergraph": "node scripts/compose-supergraph.mjs",
     "seed": "node scripts/seed.mjs",
+    "seed:rich": "node scripts/seed-rich.mjs",
     "test:gateway": "bun run seed && bun test test/gateway"
   },
   "dependencies": {

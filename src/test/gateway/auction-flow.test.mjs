@@ -30,8 +30,10 @@ describe('E2E Auction Flow via Apollo Router', () => {
     });
     const json = await res.json();
     expect(json.errors).toBeUndefined();
-    expect(json.data.auctionsList.edges.length).toBe(1);
-    const auction = json.data.auctionsList.edges[0].node;
+    expect(json.data.auctionsList.edges.length).toBeGreaterThanOrEqual(1);
+    const auctionEdge = json.data.auctionsList.edges.find(e => e.node.id === 'a0000000-0000-0000-0000-000000000003');
+    expect(auctionEdge).toBeDefined();
+    const auction = auctionEdge.node;
     expect(auction.id).toBe('a0000000-0000-0000-0000-000000000003');
     expect(auction.currentPrice).toBe(100);
     expect(auction.minBidIncrement).toBe(10);

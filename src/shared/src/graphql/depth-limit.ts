@@ -1,7 +1,7 @@
 import { ValidationContext, GraphQLError, ASTVisitor, FragmentDefinitionNode } from 'graphql';
 
-export const depthLimit = (maxDepth: number) => {
-  return (context: ValidationContext) => {
+export const depthLimit = (maxDepth: number): ((context: ValidationContext) => ASTVisitor) => {
+  return (context: ValidationContext): ASTVisitor => {
     const fragments: { [key: string]: FragmentDefinitionNode } = {};
     const errors: GraphQLError[] = [];
 

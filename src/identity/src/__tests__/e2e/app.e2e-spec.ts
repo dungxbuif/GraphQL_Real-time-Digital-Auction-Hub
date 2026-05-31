@@ -145,8 +145,8 @@ describe('Identity Service (e2e)', () => {
   it('should mask email for other users (privacy check)', async () => {
     const response = await gql(`
       query ResolveUser($id: ID!) {
-        _entities(representations: [{ __typename: "UserModel", id: $id }]) {
-          ... on UserModel {
+        _entities(representations: [{ __typename: "User", id: $id }]) {
+          ... on User {
             id
             email
           }

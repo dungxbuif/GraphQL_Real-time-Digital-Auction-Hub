@@ -1,13 +1,13 @@
 # Architecture
 
-Real-time Digital Auction Hub is a backend-first GraphQL learning lab. The selected architecture is a production-shaped, local-first federated graph with polyglot subgraphs.
+Real-time Digital Auction Hub is a highly optimized full-stack GraphQL learning lab. The selected architecture is a production-shaped, local-first federated graph with polyglot subgraphs and a premium glassmorphic React Vite dashboard.
 
 ## System Shape
 
 ```text
-GraphQL Client / Scripts / Frontend
+React Frontend / GraphQL Client (Port 5173 / Port 4000)
         │
-        ▼ (Single Endpoint: http://localhost:4000/graphql)
+        ▼ (Single Endpoint: http://localhost:4000/)
 ┌────────────────────────────────┐
 │      Apollo Router (Gateway)   │
 └────────────────┬───────────────┘
@@ -77,15 +77,15 @@ sequenceDiagram
 
 ## Product Surfaces
 
-Phase 1 exposes:
+We expose:
 
-- Federated GraphQL API through Apollo Router.
-- Subgraph GraphQL endpoints for local development.
-- Demo scripts for seed data, concurrent bidding, and subscription listening.
-- Health endpoints per service.
-- Product docs and story packets as the learning/validation surface.
-
-Phase 1 does not include a polished browser UI.
+- **Premium Frontend Dashboard** running at `http://localhost:5173/` utilizing Apollo Client, a mono-spaced milliseconds clock, and a live-updating concurrent bidding simulator.
+- **Federated GraphQL API** through Apollo Router gateway on `http://localhost:4000/`.
+- **Automated Playwright E2E Suite** under `web/playwright-verify.mjs` verifying full user journeys and capturing verified screenshots.
+- **Subgraph GraphQL endpoints** for isolated local development (Ports 4001, 4002, 4003).
+- **Demo scripts** for seed data, concurrent bidding, and subscription listening.
+- **Health endpoints** per service.
+- **Product docs and story packets** as the learning/validation surface.
 
 ## Runtime Stack
 

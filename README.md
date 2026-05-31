@@ -28,36 +28,37 @@ This repository has two study tracks:
 
 The project intentionally treats process as part of the engineering artifact. The app is what users would touch; the Harness is what agents and maintainers use to steer the work.
 
-Phase 1 is API/backend-first. A polished browser UI is intentionally out of scope. The public product surface is the GraphQL API, operation examples, tests, and demo scripts.
+Phase 1 is API/backend-first, but we have fully implemented a stunning, high-fidelity React Vite frontend dashboard with a built-in gateway concurrency simulator. The public product surfaces are the public GraphQL federated Gateway, the automated testing suites, and the gorgeous browser dashboard.
 
 ## Project Shape
 
 ```text
-GraphQL client / scripts / future UI
-  -> Apollo Router
-      -> Identity Service (NestJS)
-      -> Catalog Service (NestJS)
-      -> Bidding Service (Go + gqlgen)
-          -> Postgres
-          -> Redis
+React Frontend Dashboard (Port 5173)
+  -> Apollo Router (Port 4000)
+      -> Identity Service (NestJS, Port 4001)
+      -> Catalog Service (NestJS, Port 4002)
+      -> Bidding Service (Go + gqlgen, Port 4003)
+          -> Postgres (Port 5444)
+          -> Redis (Port 6380)
 ```
 
 ## Repository Structure
 
-All application source code, services, and their config files (such as `package.json`, `tsconfig.json`, `nest-cli.json`, etc.) live strictly inside the `src/` directory to keep the workspace root clean and unified:
+All application source code, services, and their config files (such as `package.json`, `tsconfig.json`, `nest-cli.json`, etc.) live strictly inside the `src/` directory to keep the workspace root clean and unified. The frontend lives in the `/web` directory:
 
 ```text
 GraphQL-Real-time-Digital-Auction-Hub/
   ├── docs/                     # Specifications, coding standards, stories, and decisions
-  ├── src/                      # Monorepo container
-  │   ├── docker-compose.dev.yml # Development dependencies (Postgres 16, Redis 7)
-  │   ├── package.json          # Root dependency registry & run scripts
-  │   ├── nest-cli.json         # NestJS CLI Monorepo config (identity, catalog, shared)
-  │   ├── tsconfig.json         # TS config mapping '@auction/shared' -> 'src/shared'
-  │   ├── shared/               # Shared NestJS Database module & SnakeNamingStrategy
-  │   ├── identity/             # Identity Subgraph service (NestJS app)
-  │   ├── catalog/              # Catalog Subgraph service (NestJS app)
-  │   └── bidding/              # Bidding Subgraph service (Go Clean Architecture app)
+  ├── web/                      # React + TypeScript + Apollo Client Frontend Dashboard
+  └── src/                      # Monorepo container
+      ├── docker-compose.dev.yml # Development dependencies (Postgres 16, Redis 7)
+      ├── package.json          # Root dependency registry & run scripts
+      ├── nest-cli.json         # NestJS CLI Monorepo config (identity, catalog, shared)
+      ├── tsconfig.json         # TS config mapping '@auction/shared' -> 'src/shared'
+      ├── shared/               # Shared NestJS Database module & SnakeNamingStrategy
+      ├── identity/             # Identity Subgraph service (NestJS app)
+      ├── catalog/              # Catalog Subgraph service (NestJS app)
+      └── bidding/              # Bidding Subgraph service (Go Clean Architecture app)
 ```
 
 ## Core Domains
