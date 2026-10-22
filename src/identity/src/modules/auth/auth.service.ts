@@ -4,7 +4,13 @@ import * as jwt from 'jsonwebtoken';
 
 @Injectable()
 export class AuthService {
-  private readonly secret = process.env.JWT_SECRET || 'secret';
+  private readonly secret = (() => {
+    const val = process.env.JWT_SECRET;
+    if (process.env.NODE_ENV === 'production' && (!val || val === 'secret')) {
+      throw new Error('FATAL: JWT_SECRET environment variable is missing or insecure in production mode!');
+    }
+    return val || 'secret';
+  })();
 
   async hashPassword(password: string): Promise<string> {
     return bcrypt.hash(password, 10);

@@ -50,6 +50,9 @@ func main() {
 
 	// 4. JWT Secret
 	jwtSecret := os.Getenv("JWT_SECRET")
+	if os.Getenv("NODE_ENV") == "production" && (jwtSecret == "" || jwtSecret == "secret") {
+		log.Fatalf("FATAL: JWT_SECRET environment variable is missing or insecure in production mode!")
+	}
 	if jwtSecret == "" {
 		jwtSecret = "secret"
 	}
